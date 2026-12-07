@@ -1,5 +1,5 @@
 {
-  "_说明": "images：款式对应的图片（docs/img 里的文件名）。键是「表单|款式名」，同一表单里大小款同名时用「表单|分类|款式名」。category：表单里没写分类的款式，在这里补上。prices：表头里没写单价时在这里补，值是日元整数。键可以是「表单|分类」（如「ed95|手幅」，整类同价），也可以和 images 一样精确到款式（优先用款式价）。menu：客人菜单 menu.html 和没货管理页 admin.html。form_names 是菜单上各组显示的名字；names 改菜单上显示的名字（键是「表单|分类|款式」，分类用中文）；hide 里的款式不在菜单上出现。macau：澳门场菜单 menu-mo.html。currency 是价格前面的符号；prices 按分类定价（键用 手幅/小手幅/团扇/团扇钥匙链），没写的分类不显示价格；extra 是澳门场才有的新款，每项写 form、category、item、img（可选 name、price）；hide 里的款式澳门场不卖。",
+  "_说明": "images：款式对应的图片（docs/img 里的文件名）。键是「表单|款式名」，同一表单里大小款同名时用「表单|分类|款式名」。category：表单里没写分类的款式，在这里补上。prices：表头里没写单价时在这里补，值是日元整数。键可以是「表单|分类」（如「ed95|手幅」，整类同价），也可以和 images 一样精确到款式（优先用款式价）。menu：客人菜单 menu.html 和没货管理页 admin.html。form_names 是菜单上各组显示的名字；names 改菜单上显示的名字（键是「表单|分类|款式」，分类用中文）；hide 里的款式不在菜单上出现。macau：澳门场菜单 menu-mo.html。currency 是价格前面的符号；prices 按分类定价（键用 手幅/小手幅/团扇/团扇钥匙链），没写的分类不显示价格；extra 是澳门场才有的新款，每项写 form、category、item、img（可选 name、price）；hide 里的款式澳门场不卖。currency2/prices2：澳门场第二种货币（人民币）的价格，显示在主价格下面。",
   "images": {
     "ed95|Aura": "ed95-aura.jpg",
     "ed95|Wink": "ed95-wink.jpg",
@@ -68,7 +68,17 @@
     "k2|GAKURAN": "ミニスローガンキーホルダー",
     "k2|CINNAMOROLL": "ミニスローガンキーホルダー",
     "k2|FUFFLY": "ミニうちわキーホルダー",
-    "k2|ALIEN": "ミニうちわキーホルダー"
+    "k2|ALIEN": "ミニうちわキーホルダー",
+    "ed95|Aura": "スローガン",
+    "ed95|Wink": "スローガン",
+    "ed95|Halo": "スローガン",
+    "ed95|Ribbon": "ミニスローガンキーホルダー",
+    "ed95|mini black": "ミニスローガンキーホルダー",
+    "ed95|mini cuddle": "ミニスローガンキーホルダー",
+    "ed95|mini skyblue": "ミニスローガンキーホルダー",
+    "ed95|Mini Bubblegum": "ミニうちわキーホルダー",
+    "ed95|Mini Sunshine": "ミニうちわキーホルダー",
+    "ed95|Pink": "ミニうちわキーホルダー"
   },
   "prices": {
     "ed95|手幅": 2500,
@@ -100,9 +110,15 @@
   "macau": {
     "id": "mo",
     "lang": "zh-Hant",
-    "currency": "MOP$",
+    "currency": "MOP/HKD ",
     "soldout": "soldout-mo.json",
-    "prices": {},
+    "prices": {
+      "手幅": 120,
+      "团扇": 120,
+      "小手幅": 60,
+      "团扇钥匙链": 60,
+      "小手幅/团扇钥匙链": 60
+    },
     "extra": [
       {
         "form": "k2",
@@ -153,6 +169,14 @@
         "img": "ed95-noble.jpg"
       }
     ],
-    "hide": []
+    "hide": [],
+    "currency2": "RMB ",
+    "prices2": {
+      "手幅": 100,
+      "团扇": 100,
+      "小手幅": 50,
+      "团扇钥匙链": 50,
+      "小手幅/团扇钥匙链": 50
+    }
   }
 }

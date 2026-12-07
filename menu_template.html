@@ -96,6 +96,9 @@
   .lbadd .qty { background: #fff; color: #1d1b20; } .lbadd .qty button { color: #1d1b20; }
   .card .nm { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
   .new { display: inline-block; vertical-align: 2px; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #fff; background: var(--accent); padding: 1px 6px; border-radius: 4px; }
+  .pr2 { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; text-align: right; }
+  .card .pr .pr2 { align-items: flex-start; text-align: left; }
+  .pr2 small { font-size: .78em; font-weight: 600; color: var(--muted); }
   .card .pr { color: var(--accent); font-weight: 700; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .card.out .pic, .card.out .cap { opacity: .45; filter: grayscale(1); }
   .card.out::after, .badge { pointer-events: none; }
@@ -202,6 +205,10 @@ document.getElementById('sheet').setAttribute('aria-label', T.list);
 const fname = (f) => (MENU.form_names || {})[f] || f.toUpperCase();
 const key = (it) => `${it.form}|${it.category}|${it.item}`;
 const yen = (n) => MENU.currency + n.toLocaleString('en-US');
+const yen2 = (n) => (MENU.currency2 || '') + n.toLocaleString('en-US');
+// 澳门场同时标两种价格：MOP/HKD（主）和 RMB（小字）
+const priceText = (p, p2) => yen(p) + (p2 ? ' / ' + yen2(p2) : '');
+const priceNode = (p, p2) => (p2 ? el('span', { class: 'pr2' }, yen(p), el('small', {}, yen2(p2))) : yen(p));
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (k === 'class') n.className = v; else n.setAttribute(k, v); }
@@ -252,7 +259,7 @@ function lbShow(i, dir = 0) {
   lbImg.style.transform = dir ? `translateX(${dir * 40}px)` : '';
   lbImg.style.opacity = dir ? '0' : '1';
   lbImg.src = 'img/' + it.img;
-  lb.querySelector('figcaption').textContent = `${it.name} · ${it.jp}${it.price ? ' · ' + yen(it.price) : ''}${it.out ? ' · SOLD OUT ' + T.sold : ''}`;
+  lb.querySelector('figcaption').textContent = `${it.name} · ${it.jp}${it.price ? ' · ' + priceText(it.price, it.price2) : ''}${it.out ? ' · SOLD OUT ' + T.sold : ''}`;
   document.getElementById('lbadd').replaceChildren(...(it.out ? [] : [qtyControl(key(it), true)]));
   lb.querySelector('.count').textContent = lbList.length > 1 ? `${lbIdx + 1} / ${lbList.length}` : '';
   lb.querySelectorAll('.nav-btn').forEach((b) => { b.hidden = lbList.length < 2; });
@@ -300,7 +307,7 @@ function render() {
     const outN = all.filter((it) => it.out).length;
     const ck = state.tab + '|' + c;
     const det = el('details', { class: 'cat', id: 'cat-' + ORDER.indexOf(c) },
-      el('summary', {}, el('h3', {}, jp, el('span', { class: 'en' }, en), el('span', { class: 'price' }, prices.length === 1 ? yen(prices[0]) : ''),
+      el('summary', {}, el('h3', {}, jp, el('span', { class: 'en' }, en), el('span', { class: 'price' }, prices.length === 1 ? priceText(prices[0], list.find((x) => x.price === prices[0]).price2) : ''),
         el('span', { class: 'cnt' }, T.kinds(all.length) + (outN ? T.outN(outN) : '')))));
     det.open = !state.closed[ck];
     det.addEventListener('toggle', () => { if (det.open) delete state.closed[ck]; else state.closed[ck] = 1; save(); });
@@ -311,7 +318,7 @@ function render() {
         it.img ? el('img', { src: 'img/' + it.img, alt: '', loading: 'lazy' }) : '');
       const card = el('div', { class: 'card' + (it.out ? ' out' : '') + (q && !it.out ? ' incart' : '') }, pic,
         el('div', { class: 'cap' }, el('span', { class: 'nm' }, it.name, ...(it.new ? [' ', el('span', { class: 'new' }, T.isNew)] : [])),
-          el('div', { class: 'row' }, el('span', { class: 'pr' }, it.price ? yen(it.price) : ''), ...(it.out ? [] : [qtyControl(k)]))));
+          el('div', { class: 'row' }, el('span', { class: 'pr' }, it.price ? priceNode(it.price, it.price2) : ''), ...(it.out ? [] : [qtyControl(k)]))));
       if (q && !it.out) card.append(el('span', { class: 'incnt', 'aria-hidden': 'true' }, '×' + q));
       if (it.out) card.append(el('div', { class: 'badge' }, 'SOLD OUT', el('small', {}, T.sold)));
       pic.onclick = () => {
@@ -353,17 +360,18 @@ function renderCart() {
   const lines = cartLines(), ok = lines.filter((l) => !l.out);
   const n = ok.reduce((s, l) => s + l.q, 0), sum = ok.reduce((s, l) => s + l.q * (l.price || 0), 0);
   const priced = MENU.items.some((it) => it.price);  // 还没定价时只显示件数
+  const sum2 = ok.reduce((s, l) => s + l.q * (l.price2 || 0), 0);
   cartbar.hidden = !lines.length;
   document.body.classList.toggle('hascart', lines.length > 0);
-  cartbar.replaceChildren(el('span', { 'aria-hidden': 'true' }, '🛒'), el('b', {}, T.pcs(n) + (priced ? ` · ${yen(sum)}` : '')), el('span', { class: 'go' }, T.view));
+  cartbar.replaceChildren(el('span', { 'aria-hidden': 'true' }, '🛒'), el('b', {}, T.pcs(n) + (priced ? ` · ${priceText(sum, sum2)}` : '')), el('span', { class: 'go' }, T.view));
   if (sheet.hidden) return;
   const close = el('button', { type: 'button', class: 'x', 'aria-label': T.close }, '✕');
   close.onclick = closeSheet;
   const body = lines.length ? el('ul', {}, ...lines.map((l) => el('li', { class: l.out ? 'gone' : '' },
       l.img ? el('img', { src: 'img/' + l.img, alt: '' }) : el('span'),
       el('div', {}, el('div', { class: 't1' }, l.name), el('div', { class: 't2' }, l.out ? T.sold + ' / SOLD OUT' : `${fname(l.form)} · ${(CATS[l.category] || [l.category])[0]}` + (T.staffZh ? `（${l.category}）` : '')),
-        el('div', { class: 't3' }, l.price ? `${yen(l.price)} × ${l.q}` : `× ${l.q}`)),
-      el('div', { class: 'r' }, el('span', { class: 'sub2' }, l.price ? yen(l.price * l.q) : ''), l.out ? (() => { const b = el('button', { type: 'button', class: 'btn' }, T.del); b.onclick = () => setQty(l.k, 0); return b; })() : qtyControl(l.k)))))
+        el('div', { class: 't3' }, l.price ? `${priceText(l.price, l.price2)} × ${l.q}` : `× ${l.q}`)),
+      el('div', { class: 'r' }, el('span', { class: 'sub2' }, l.price ? priceNode(l.price * l.q, l.price2 && l.price2 * l.q) : ''), l.out ? (() => { const b = el('button', { type: 'button', class: 'btn' }, T.del); b.onclick = () => setQty(l.k, 0); return b; })() : qtyControl(l.k)))))
     : el('p', { class: 'hint' }, T.empty);
   const clear = el('button', { type: 'button', class: 'btn' }, T.clear);
   clear.onclick = () => { if (confirm(T.clearQ)) { cart = {}; saveCart(); render(); renderCart(); } };
@@ -373,7 +381,7 @@ function renderCart() {
     el('div', { class: 'top' }, el('h2', {}, T.list), close),
     el('p', { class: 'hint' }, T.show, el('br'), 'Please show this screen to our staff'),
     body,
-    el('div', { class: 'total' }, el('span', {}, T.total(n)), el('b', {}, priced ? yen(sum) : '')),
+    el('div', { class: 'total' }, el('span', {}, T.total(n)), el('b', {}, priced ? priceNode(sum, sum2) : '')),
     ...(lines.some((l) => l.out) ? [el('p', { class: 't2', style: 'text-align:right;margin:0 4px' }, T.outNote)] : []),
     el('div', { class: 'btns' }, ...(lines.length ? [clear] : []), back));
 }

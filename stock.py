@@ -56,6 +56,20 @@ def header_price(h):
 def parse_header(h):
     h = re.sub(r"\s+", " ", h)  # 表头里有全角空格、窄空格等，统一成普通空格
     h = re.sub(r"\s*[\d,]+\s*円", "", h).strip()
+    # 澳门场改过的表头：「Aura - 100CNY / 120MOP / HKD」「SLOGAN - 100CNY / … KEYRING - 50CNY / … [black SLOGAN]」
+    h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD))*", "", h, flags=re.I)
+    h = re.sub(r"\s+", " ", h).strip()
+    m = re.match(r"^(.*?)\s*(\[.*\])?$", h)
+    head = re.sub(r"\b(SLOGAN|UCHIWA|KEYRING)\b|-", "", m.group(1), flags=re.I).strip()
+    if not head:  # 方括号前只剩「SLOGAN - KEYRING -」这类说明
+        h = (m.group(2) or "").strip()
+    h = re.sub(r"\s*-\s*$", "", h)  # 「Aura -」
+    if h.startswith("[") and h.endswith("]"):
+        h = h[1:-1].strip()
+    en = re.match(r"^(.*\S)\s+(SLOGAN|UCHIWA|KEYRING)$", h, re.I)
+    if en and "[" not in h:
+        cat = {"SLOGAN": "スローガン", "UCHIWA": "うちわ"}.get(en.group(2).upper(), "其他")
+        return en.group(1).strip(), cat
     m = re.match(r"^(.*?)\s*\[(.*)\]\s*$", h)
     outside, inside = (m.group(1).strip(), m.group(2).strip()) if m else (h, "")
     if inside == "個数":
@@ -167,6 +181,7 @@ def menu_data(forms, products, event=None):
     ev = event or {}
     names, hide = cfg.get("names", {}), set(cfg.get("hide", [])) | set(ev.get("hide", []))
     prices = ev.get("prices")  # 按分类定价；没写就用日本场的日元价
+    prices2 = ev.get("prices2", {})  # 第二种货币（澳门场的人民币）
     items, form_ids = [], [f["form"] for f in forms]
     for f in forms:
         for it in f["items"]:
@@ -175,13 +190,15 @@ def menu_data(forms, products, event=None):
                 continue
             price = it.get("price") if prices is None else prices.get(it["category"])
             items.append({"form": f["form"], "category": it["category"], "item": it["item"],
-                          "name": names.get(k, it["item"]), "price": price, "img": it.get("img")})
+                          "name": names.get(k, it["item"]), "price": price, "price2": prices2.get(it["category"]),
+                          "img": it.get("img")})
     for x in ev.get("extra", []):  # 这一场才有的新款
         if x["form"] not in form_ids:
             form_ids.append(x["form"])
         items.append({"form": x["form"], "category": x["category"], "item": x["item"], "name": x.get("name", x["item"]),
-                      "price": x.get("price", (prices or {}).get(x["category"])), "img": x.get("img"), "new": True})
-    return {"id": ev.get("id", ""), "lang": ev.get("lang", "ja"), "currency": ev.get("currency", "¥"),
+                      "price": x.get("price", (prices or {}).get(x["category"])),
+                      "price2": x.get("price2", prices2.get(x["category"])), "img": x.get("img"), "new": True})
+    return {"id": ev.get("id", ""), "lang": ev.get("lang", "ja"), "currency": ev.get("currency", "¥"), "currency2": ev.get("currency2", ""),
             "soldout": ev.get("soldout", "soldout.json"), "forms": form_ids,
             "form_names": {**cfg.get("form_names", {}), **ev.get("form_names", {})}, "items": items}
 

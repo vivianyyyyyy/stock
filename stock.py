@@ -58,12 +58,13 @@ def parse_header(h):
     h = re.sub(r"\s*[\d,]+\s*円", "", h).strip()
     # 澳门场改过的表头：「Aura - 100CNY / 120MOP / HKD」「SLOGAN - 100CNY / … KEYRING - 50CNY / … [black SLOGAN]」
     h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD))*", "", h, flags=re.I)
+    h = re.sub(r"\[[\s/]*\]", "", h)  # 价格写在方括号里时会剩下空的「[]」
     h = re.sub(r"\s+", " ", h).strip()
     m = re.match(r"^(.*?)\s*(\[.*\])?$", h)
     head = re.sub(r"\b(SLOGAN|UCHIWA|KEYRING)\b|-", "", m.group(1), flags=re.I).strip()
     if not head:  # 方括号前只剩「SLOGAN - KEYRING -」这类说明
         h = (m.group(2) or "").strip()
-    h = re.sub(r"\s*-\s*$", "", h)  # 「Aura -」
+    h = re.sub(r"[\s\-–—:：/|()（）]+$", "", h)  # 「Aura -」
     if h.startswith("[") and h.endswith("]"):
         h = h[1:-1].strip()
     en = re.match(r"^(.*\S)\s+(SLOGAN|UCHIWA|KEYRING)$", h, re.I)

@@ -98,9 +98,19 @@ def load_products():
         return {}
 
 
+def find_date_col(hdr):
+    """取货日期那一栏。题目名字改过也尽量认出来。"""
+    if DATE_COL in hdr:
+        return hdr.index(DATE_COL)
+    for i, h in enumerate(hdr):
+        if re.search(r"PICK.?UP|日程|受取", h, re.I):
+            return i
+    raise RuntimeError(f"表单里找不到取货日期那一栏（原来叫「{DATE_COL}」），可能是题目改了名字或被删了")
+
+
 def parse_form(name, rows, products):
     hdr = rows[0]
-    di = hdr.index(DATE_COL)
+    di = find_date_col(hdr)
     fix = products.get("category", {})
     cols = []
     for i, h in enumerate(hdr):
@@ -207,6 +217,10 @@ def main():
             forms.append(parse_form(name, fetch_csv(sid), products))
         except Exception as e:  # 一张表出错不影响其它表
             errors.append(f"{name}：{e}")
+            try:  # 运行记录里留下表头（只有题目名称，没有客人信息），方便查原因
+                print(f"{name} 的表头：", json.dumps(fetch_csv(sid)[0], ensure_ascii=False), file=sys.stderr)
+            except Exception:
+                pass
     if not forms:
         sys.exit("三张表都没读到：" + "；".join(errors))
     now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")

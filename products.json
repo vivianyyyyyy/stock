@@ -103,7 +103,56 @@
     "currency": "MOP$",
     "soldout": "soldout-mo.json",
     "prices": {},
-    "extra": [],
+    "extra": [
+      {
+        "form": "k2",
+        "category": "团扇",
+        "item": "PIGGY",
+        "img": "k2-piggy.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "PIGGY",
+        "img": "k2-piggy-slogan.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "FIRST SNOW",
+        "img": "k2-firstsnow.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "小手幅",
+        "item": "NOT PERSONAL",
+        "img": "k2-not-personal-mini.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "小手幅",
+        "item": "JUNGLE",
+        "img": "k2-jungle-mini.jpg"
+      },
+      {
+        "form": "ed95",
+        "category": "手幅",
+        "item": "AZURE",
+        "img": "ed95-azure.jpg"
+      },
+      {
+        "form": "ed95",
+        "category": "手幅",
+        "item": "SMILE",
+        "img": "ed95-smile.jpg"
+      },
+      {
+        "form": "ed95",
+        "category": "团扇",
+        "item": "NOBLE",
+        "img": "ed95-noble.jpg"
+      }
+    ],
     "hide": []
   }
 }

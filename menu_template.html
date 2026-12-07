@@ -293,7 +293,7 @@ function render() {
   const chips = [];
   for (const c of cats) {
     const all = items.filter((it) => it.category === c).map((it) => ({ ...it, out: soldOut.has(key(it)) }));
-    const list = all.filter((it) => !(state.hideOut && it.out)).sort((a, b) => a.out - b.out);
+    const list = all.filter((it) => !(state.hideOut && it.out)).sort((a, b) => a.out - b.out || !!b.new - !!a.new);  // 售罄放最后，新款放最前
     if (!list.length) continue;
     const [jp, en] = CATS[c] || [c, ''];
     const prices = [...new Set(list.map((it) => it.price).filter(Boolean))];

@@ -58,7 +58,7 @@ def parse_header(h):
     h = re.sub(r"\s*[\d,]+\s*円", "", h).strip()
     # 澳门场改过的表头：「Aura - 100CNY / 120MOP / HKD」「SLOGAN - 100CNY / … KEYRING - 50CNY / … [black SLOGAN]」
     h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD))*", "", h, flags=re.I)
-    h = re.sub(r"\[[\s/]*\]", "", h)  # 价格写在方括号里时会剩下空的「[]」
+    h = re.sub(r"\[[\s/]*(個数)?\s*\]", "", h)  # 价格写在方括号里时会剩下空的「[]」
     h = re.sub(r"\s+", " ", h).strip()
     m = re.match(r"^(.*?)\s*(\[.*\])?$", h)
     head = re.sub(r"\b(SLOGAN|UCHIWA|KEYRING)\b|-", "", m.group(1), flags=re.I).strip()
@@ -126,7 +126,6 @@ def find_date_col(hdr):
 def parse_form(name, rows, products):
     hdr = rows[0]
     di = find_date_col(hdr)
-    if name == "ed95": print("ed95 表头:", json.dumps(hdr[1:di], ensure_ascii=False), file=sys.stderr)
     fix = products.get("category", {})
     cols = []
     for i, h in enumerate(hdr):

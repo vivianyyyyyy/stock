@@ -27,9 +27,12 @@
   .tabs { display: flex; gap: 6px; overflow-x: auto; }
   .tabs button { flex: none; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
   .tabs button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .events button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .new { font-size: 10px; font-weight: 800; color: #fff; background: var(--accent); padding: 0 5px; border-radius: 4px; margin-left: 4px; }
   .status { font-size: 13px; color: var(--muted); min-height: 1.5em; }
   .status.ok { color: var(--ok); } .status.bad { color: var(--out); }
   .login { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .login[hidden], #main[hidden] { display: none; }
   .login ol { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
   .login input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
   .btn { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; cursor: pointer; align-self: flex-start; }
@@ -55,7 +58,7 @@
 <body>
 <div class="wrap">
   <h1>没货管理</h1>
-  <p class="sub">点一下款式 = 标成没货（打 ✕），再点一下 = 恢复有货。改完大约 1 分钟后客人菜单会更新。<a href="menu.html" target="_blank" rel="noopener">打开客人菜单</a></p>
+  <p class="sub">先选是哪一场。点一下款式 = 标成没货（打 ✕），再点一下 = 恢复有货。改完大约 1 分钟后客人菜单会更新。<a id="menuLink" href="menu-mo.html" target="_blank" rel="noopener">打开客人菜单</a></p>
   <div id="login" class="login" hidden>
     <strong>第一次使用：请输入 GitHub 密钥</strong>
     <ol>
@@ -69,6 +72,7 @@
   </div>
   <div id="main" hidden>
     <div class="bar">
+      <div class="tabs events" id="events" aria-label="哪一场"></div>
       <div class="tabs" id="tabs"></div>
       <div class="status" id="status" role="status"></div>
     </div>
@@ -77,10 +81,11 @@
   </div>
 </div>
 <script>
-const MENU = /*__MENU__*/null;
+const EVENTS = /*__MENU__*/null;  // [{id, label, page, file, menu}]：日本场 / 澳门场，各自的没货记录
+let EV = EVENTS.find((e) => e.id === ((() => { try { return localStorage.getItem('stock-admin-event'); } catch (e) { return null; } })() || 'mo')) || EVENTS[EVENTS.length - 1];
+let MENU = EV.menu;
 const REPO = (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' + location.pathname.split('/')[1] : '') || 'vivianyyyyyy/stock';
-const FILE = 'docs/soldout.json';
-const API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
+let API = `https://api.github.com/repos/${REPO}/contents/${EV.file}`;
 const CAT_ORDER = ['手幅', '小手幅', '团扇', '团扇钥匙链', '小手幅/团扇钥匙链'];
 const key = (it) => `${it.form}|${it.category}|${it.item}`;
 const el = (tag, attrs = {}, ...kids) => {
@@ -91,7 +96,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 let token = store.get('stock-admin-token');
-let tab = store.get('stock-admin-tab') || MENU.forms[0];
+let tab = store.get('stock-admin-tab-' + EV.id) || MENU.forms[0];
 if (!MENU.forms.includes(tab)) tab = MENU.forms[0];
 let soldOut = new Set();
 const pending = new Map(); // key -> true(没货)/false(有货)，还没存进 GitHub 的改动
@@ -160,9 +165,15 @@ function render() {
   document.getElementById('tabs').replaceChildren(...MENU.forms.map((f) => {
     const n = MENU.items.filter((it) => it.form === f && current().has(key(it))).length;
     const b = el('button', { type: 'button', 'aria-pressed': String(tab === f) }, ((MENU.form_names || {})[f] || f.toUpperCase()) + (n ? ` · ${n} 款没货` : ''));
-    b.onclick = () => { tab = f; store.set('stock-admin-tab', f); render(); };
+    b.onclick = () => { tab = f; store.set('stock-admin-tab-' + EV.id, f); render(); };
     return b;
   }));
+  document.getElementById('events').replaceChildren(...EVENTS.map((e) => {
+    const b = el('button', { type: 'button', 'aria-pressed': String(e.id === EV.id) }, e.label);
+    b.onclick = () => switchEvent(e.id);
+    return b;
+  }));
+  const link = document.getElementById('menuLink'); link.href = EV.page; link.textContent = `打开${EV.label}客人菜单`;
   const cur = current();
   const items = MENU.items.filter((it) => it.form === tab);
   const cats = [...new Set(items.map((it) => it.category))].sort((a, b) => (CAT_ORDER.indexOf(a) + 99) % 99 - (CAT_ORDER.indexOf(b) + 99) % 99);
@@ -174,13 +185,24 @@ function render() {
         const out = cur.has(key(it));
         const card = el('button', { type: 'button', class: 'card' + (out ? ' out' : '') + (pending.has(key(it)) ? ' pending' : ''), 'aria-pressed': String(out), 'aria-label': `${it.name}，现在${out ? '没货' : '有货'}，点一下切换` },
           el('div', { class: 'pic' }, it.img ? el('img', { src: 'img/' + it.img, alt: '', loading: 'lazy' }) : ''),
-          el('div', { class: 'cap' }, el('span', { class: 'nm' }, it.name), el('span', { class: 'st' }, out ? '✕ 没货' : '有货')));
+          el('div', { class: 'cap' }, el('span', { class: 'nm' }, it.name, ...(it.new ? [el('span', { class: 'new' }, 'NEW')] : [])), el('span', { class: 'st' }, out ? '✕ 没货' : '有货')));
         card.onclick = () => { pending.set(key(it), !out); render(); schedule(); };
         return card;
       })));
   }));
 }
 
+async function switchEvent(id) {
+  if (id === EV.id) return;
+  if (pending.size || saving) { setStatus('还在保存刚才的改动，等「已保存」后再切换', 'bad'); return; }
+  EV = EVENTS.find((e) => e.id === id); MENU = EV.menu;
+  store.set('stock-admin-event', id);
+  API = `https://api.github.com/repos/${REPO}/contents/${EV.file}`;
+  tab = store.get('stock-admin-tab-' + EV.id) || MENU.forms[0];
+  if (!MENU.forms.includes(tab)) tab = MENU.forms[0];
+  soldOut = new Set();
+  await start();
+}
 function showLogin() {
   document.getElementById('repoName').textContent = REPO;
   document.getElementById('login').hidden = false;
@@ -193,7 +215,7 @@ async function start() {
   render();
   try {
     soldOut = new Set((await load()).list);
-    setStatus(soldOut.size ? `现在共 ${soldOut.size} 款没货` : '现在全部有货', 'ok');
+    setStatus(`${EV.label}：` + (soldOut.size ? `现在共 ${soldOut.size} 款没货` : '现在全部有货'), 'ok');
   } catch (e) {
     setStatus(e.message, 'bad');
     if (e.auth) { store.set('stock-admin-token', null); token = null; showLogin(); return; }

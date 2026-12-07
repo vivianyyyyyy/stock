@@ -147,19 +147,33 @@ def build(data, tpl_name="template.html", slot="/*__DATA__*/null"):
     return tpl.replace(slot, payload)
 
 
-def menu_data(forms, products):
-    """给客人看的菜单：只有款式、分类、价格、图片，没有订单数。"""
+MACAU_OUT = os.path.join(os.path.dirname(OUT), "menu-mo.html")
+
+
+def menu_data(forms, products, event=None):
+    """给客人看的菜单：只有款式、分类、价格、图片，没有订单数。
+    event 是 products.json 里某一场（如 macau）的设置：语言、货币、价格、新款、没货文件。"""
     cfg = products.get("menu", {})
-    names, hide = cfg.get("names", {}), set(cfg.get("hide", []))
-    items = []
+    ev = event or {}
+    names, hide = cfg.get("names", {}), set(cfg.get("hide", [])) | set(ev.get("hide", []))
+    prices = ev.get("prices")  # 按分类定价；没写就用日本场的日元价
+    items, form_ids = [], [f["form"] for f in forms]
     for f in forms:
         for it in f["items"]:
             k = f"{f['form']}|{it['category']}|{it['item']}"
             if k in hide:
                 continue
+            price = it.get("price") if prices is None else prices.get(it["category"])
             items.append({"form": f["form"], "category": it["category"], "item": it["item"],
-                          "name": names.get(k, it["item"]), "price": it.get("price"), "img": it.get("img")})
-    return {"forms": [f["form"] for f in forms], "form_names": cfg.get("form_names", {}), "items": items}
+                          "name": names.get(k, it["item"]), "price": price, "img": it.get("img")})
+    for x in ev.get("extra", []):  # 这一场才有的新款
+        if x["form"] not in form_ids:
+            form_ids.append(x["form"])
+        items.append({"form": x["form"], "category": x["category"], "item": x["item"], "name": x.get("name", x["item"]),
+                      "price": x.get("price", (prices or {}).get(x["category"])), "img": x.get("img"), "new": True})
+    return {"id": ev.get("id", ""), "lang": ev.get("lang", "ja"), "currency": ev.get("currency", "¥"),
+            "soldout": ev.get("soldout", "soldout.json"), "forms": form_ids,
+            "form_names": {**cfg.get("form_names", {}), **ev.get("form_names", {})}, "items": items}
 
 
 def write_if_changed(path, html):
@@ -200,8 +214,15 @@ def main():
     # 有表格没读到时不动菜单，免得菜单里少了款式
     if not errors:
         menu = menu_data(forms, products)
-        for tpl, out in (("menu_template.html", MENU_OUT), ("admin_template.html", ADMIN_OUT)):
-            if write_if_changed(out, build(menu, tpl, "/*__MENU__*/null")):
+        macau = menu_data(forms, products, products.get("macau"))
+        events = [{"id": "jp", "label": "日本场", "page": "menu.html", "file": "docs/soldout.json", "menu": menu},
+                  {"id": "mo", "label": "澳门场", "page": "menu-mo.html", "file": "docs/" + macau["soldout"], "menu": macau}]
+        for data_, tpl, out in ((menu, "menu_template.html", MENU_OUT), (macau, "menu_template.html", MACAU_OUT),
+                                (events, "admin_template.html", ADMIN_OUT)):
+            html = build(data_, tpl, "/*__MENU__*/null")
+            if out == MACAU_OUT:  # 网页标题、语言在 JS 跑之前也要是繁体
+                html = html.replace('<html lang="ja">', '<html lang="zh-Hant-MO">').replace("<title>グッズメニュー</title>", "<title>周邊菜單</title>")
+            if write_if_changed(out, html):
                 print(f"已生成 {out}")
     if not write_if_changed(OUT, build(data)):
         print("数据和模板都没有变化，不改网页")

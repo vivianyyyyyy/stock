@@ -126,6 +126,7 @@ def find_date_col(hdr):
 def parse_form(name, rows, products):
     hdr = rows[0]
     di = find_date_col(hdr)
+    if name == "ed95": print("ed95 表头:", json.dumps(hdr[1:di], ensure_ascii=False), file=sys.stderr)
     fix = products.get("category", {})
     cols = []
     for i, h in enumerate(hdr):

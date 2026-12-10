@@ -113,8 +113,8 @@
 const DATA = /*__DATA__*/null;
 const COLORS = ['var(--d0)', 'var(--d1)', 'var(--d2)', 'var(--d3)'];
 const state = { form: '全部', hideZero: true, closed: {} };
-try { Object.assign(state, JSON.parse(localStorage.getItem('stock-view') || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem('stock-view', JSON.stringify(state)); } catch (e) {} };
+try { Object.assign(state, JSON.parse(localStorage.getItem('stock-view' + (DATA.title ? '-mo' : '')) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('stock-view' + (DATA.title ? '-mo' : ''), JSON.stringify(state)); } catch (e) {} };
 
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
@@ -125,7 +125,7 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 const total = (it) => Object.values(it.by_date).reduce((a, b) => a + b, 0);
-const yen = (n) => '¥' + n.toLocaleString('ja-JP');
+const yen = (n) => (DATA.currency || '¥') + n.toLocaleString('ja-JP');   // 澳门场是 MOP
 const amount = (list) => list.reduce((s, it) => s + (it.price || 0) * total(it), 0);
 const noPrice = (list) => list.filter((it) => !it.price && total(it) > 0);
 const amt = (list) => (amount(list) === 0 && noPrice(list).length ? '单价待定' : yen(amount(list)));
@@ -154,6 +154,7 @@ function render() {
   const color = (d) => COLORS[dates.indexOf(d) % COLORS.length];
   const shown = forms.filter((f) => state.form === '全部' || f.form === state.form);
 
+  if (DATA.title) { document.querySelector('h1').textContent = DATA.title; document.title = DATA.title; }
   document.getElementById('updated').textContent = `数据更新于 ${DATA.updated}（北京时间），有新订单时自动更新`;
 
   const banners = document.getElementById('banners');

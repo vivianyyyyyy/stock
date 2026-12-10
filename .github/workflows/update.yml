@@ -25,12 +25,17 @@ jobs:
           SHEET_ED95: ${{ secrets.SHEET_ED95 }}
           SHEET_K2: ${{ secrets.SHEET_K2 }}
           SHEET_UNIT: ${{ secrets.SHEET_UNIT }}
+          # 澳门场：三张表单回复表 + 微店/小红书订单表
+          SHEET_MO_ED95: ${{ secrets.SHEET_MO_ED95 }}
+          SHEET_MO_K2: ${{ secrets.SHEET_MO_K2 }}
+          SHEET_MO_UNIT: ${{ secrets.SHEET_MO_UNIT }}
+          SHEET_MO_SHOP: ${{ secrets.SHEET_MO_SHOP }}
         run: python3 stock.py
       - name: 有变化就提交
         run: |
           git config user.name "stock-bot"
           git config user.email "stock-bot@users.noreply.github.com"
-          git add docs/index.html docs/menu.html docs/menu-mo.html docs/admin.html
+          git add docs/*.html   # 备货清单（日本 / 澳门）、菜单、管理页
           # 数字没变时 stock.py 不会改文件，这里也就不提交
           if git diff --cached --quiet; then
             echo "数据没有变化"

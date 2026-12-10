@@ -88,6 +88,48 @@ def parse_header(h):
     return split_item(text) or (text, "其他")
 
 
+MINI_SLOGAN, MINI_UCHIWA = "ミニスローガンキーホルダー", "ミニうちわキーホルダー"
+
+
+def parse_header_mo(h):
+    """澳门场表头 -> (款式, 日文类别 或 None)。认得的写法：
+    「PIGGY - SLOGAN - 100CNY / 120MOP / HKD」「MINI NOT PERSONAL - KEYRING - 50CNY / …」
+    「MINI SLOGAN - KEYRING - 50CNY / … [HEARTBEAT]」「SLOGAN - … KEYRING - … [mini black KEYRING]」
+    「Daydream UCHIWA - … KEYRING - … [UCHIWA]」「SAMILE - 100CNY / … [個数]」「Wonderland 100CNY / …」
+    微店/小红书表：「PIGGY - SLOGAN」「元気 - UCHIWA」「JUNGLE - MINI SLOGAN」「MOCHI - MINI UCHIWA」"""
+    h = re.sub(r"\s+", " ", h)
+    h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD))*", "", h, flags=re.I)
+    h = re.sub(r"\[\s*個数\s*\]", "", h).strip()
+    m = re.match(r"^(.*?)\s*\[(.*)\]\s*$", h)
+    outside, inside = (m.group(1), m.group(2).strip()) if m else (h, "")
+    up = outside.upper()
+
+    def keyring():  # 方括号外面写了哪种钥匙链
+        s, u = "SLOGAN" in up, "UCHIWA" in up
+        return SHARED_CAT if s and u else MINI_UCHIWA if u else MINI_SLOGAN
+
+    word = {"SLOGAN": "スローガン", "UCHIWA": "うちわ"}
+    if inside:
+        last = inside.split(" ")[-1].upper()
+        if last in ("SLOGAN", "UCHIWA", "KEYRING"):
+            item = inside[: -len(last)].strip() or re.split(r"\s+(SLOGAN|UCHIWA|KEYRING)\b|\s*-", outside, flags=re.I)[0].strip()
+            return item, word.get(last) or keyring()
+        return inside, keyring()
+    parts = [p.strip() for p in outside.split("-")]
+    parts = [p for p in parts if p]
+    if len(parts) >= 2:
+        item, cat = parts[0], parts[1].upper()
+        if cat == "MINI SLOGAN":
+            return item, MINI_SLOGAN
+        if cat == "MINI UCHIWA":
+            return item, MINI_UCHIWA
+        if cat == "KEYRING":
+            return re.sub(r"^MINI\s+", "", item, flags=re.I), MINI_SLOGAN
+        if cat in word:
+            return item, word[cat]
+    return (parts[0] if parts else outside.strip()), None
+
+
 def norm_date(s):
     m = re.search(r"(\d+)月(\d+)日\s*[\(（]?([^\)）]*)", s)
     if m:
@@ -166,6 +208,116 @@ def parse_form(name, rows, products):
     return {"form": name, "orders": orders, "items": list(items.values()), "notes": notes}
 
 
+# ---------- 澳门场 ----------
+# 三张表单回复表 + 一张手工整理的微店/小红书订单表（都已付款，商品都是 k2 的，合并进 k2 一起算）
+MO_FORMS = [("ed95", "SHEET_MO_ED95"), ("k2", "SHEET_MO_K2"), ("unit", "SHEET_MO_UNIT")]
+MO_SHOP = ("k2", "SHEET_MO_SHOP")
+MO_OUT = os.path.join(os.path.dirname(OUT), "stock-mo.html")
+SHOP_INFO = re.compile(r"平台|收件人|昵称|手机|电话|领取时间|日期|备注|remark", re.I)
+
+
+def mo_item(name, raw, products):
+    """表头 -> (日文类别, 统一后的款式名)；认不出来返回 None。"""
+    mo = products.get("macau", {})
+    it, c = parse_header_mo(raw)
+    alias = mo.get("alias", {})  # 键可以精确到分类：「表单|日文类别|写法」
+    it = alias.get(f"{name}|{c}|{it}") or alias.get(f"{name}|{it}", it)
+    # 没写分类、或者只写了「KEYRING」（分不出是小手幅还是团扇钥匙链）时，按设置里的分类
+    if c not in ("スローガン", "うちわ"):
+        c = mo.get("category", {}).get(f"{name}|{it}") or products.get("category", {}).get(f"{name}|{it}") or c
+    return (c, it) if c in CATS else None
+
+
+def mo_count(rows, di, cols, items, notes, label):
+    orders = 0
+    for n, r in enumerate(rows[1:], start=2):
+        if not any(x.strip() for x in r):
+            continue
+        d = norm_date(r[di]) if di < len(r) else "未填"
+        got = 0
+        for i, key in cols:
+            v = r[i].strip() if i < len(r) else ""
+            nums = [int(float(x)) for x in re.findall(r"\d+(?:\.\d+)?", v)]
+            q = max(nums) if nums else 0
+            if len(nums) > 1 or (v and not nums):
+                notes.append(f"{label}第 {n} 行的「{CAT_ZH.get(key[0], key[0])} {key[1]}」填的是「{v}」，现在按 {q} 件算")
+            if q:
+                got += q
+                bd = items[key]["by_date"]
+                bd[d] = bd.get(d, 0) + q
+        orders += 1 if got else 0
+    return orders
+
+
+def parse_mo(name, rows, products, items=None, shop=False):
+    """澳门场一张表 -> 往 items 里加数量，返回 (订单数, 提醒)。shop=True 是微店/小红书表。"""
+    hdr = rows[0]
+    if shop:
+        di = next((i for i, h in enumerate(hdr) if re.search(r"领取|日期|date", h, re.I)), None)
+        if di is None:
+            raise RuntimeError("微店/小红书表里找不到「领取时间」那一栏")
+        idx = [i for i, h in enumerate(hdr) if h.strip() and not SHOP_INFO.search(h)]
+    else:
+        di = find_date_col(hdr)
+        idx = range(2, di)
+    cols, notes = [], []
+    for i in idx:
+        key = mo_item(name, hdr[i], products)
+        if not key:
+            notes.append(f"{'微店/小红书表' if shop else ''}没认出来的列「{hdr[i][:30]}」，没有算进去")
+            continue
+        items.setdefault(key, {"form": name, "category": key[0], "item": key[1], "by_date": {}})
+        cols.append((i, key))
+    return mo_count(rows, di, cols, items, notes, "微店/小红书表" if shop else "表格"), notes
+
+
+def macau_stock(products):
+    """生成澳门场备货清单 docs/stock-mo.html。没设置澳门场的表格就跳过。"""
+    ids = {env: os.environ.get(env, "").strip() for _, env in MO_FORMS + [MO_SHOP]}
+    if not any(ids.values()):
+        print("没有设置澳门场表格（SHEET_MO_*），跳过澳门场备货清单")
+        return
+    mo = products.get("macau", {})
+    prices, imgs = mo.get("prices", {}), products.get("images", {})
+    extra_img = {(x["form"], x["category"], x["item"]): x.get("img") for x in mo.get("extra", [])}
+    forms, errors = [], []
+    for name, env in MO_FORMS:
+        items, notes, orders = {}, [], 0
+        srcs = [(env, False)] + ([(MO_SHOP[1], True)] if name == MO_SHOP[0] else [])
+        for e, shop in srcs:
+            if not ids[e]:
+                errors.append(f"{name}：没有设置 {e}")
+                continue
+            try:
+                n, ns = parse_mo(name, fetch_csv(ids[e]), products, items, shop)
+            except Exception as ex:
+                errors.append(f"{name}{'（微店/小红书）' if shop else ''}：{ex}")
+                continue
+            orders += n
+            notes += ns
+            if shop:
+                notes.insert(0, f"包括微店/小红书的 {n} 单（已付款）")
+        if not items:
+            continue
+        out = []
+        for (c, it), v in items.items():
+            zh = CAT_ZH.get(c, c)
+            v.update(category=zh, price=prices.get(zh),
+                     img=imgs.get(f"{name}|{c}|{it}") or imgs.get(f"{name}|{it}") or extra_img.get((name, zh, it)))
+            out.append(v)
+        forms.append({"form": name, "orders": orders, "items": out, "notes": notes})
+    if not forms:
+        print("澳门场表格都没读到：" + "；".join(errors), file=sys.stderr)
+        return
+    now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
+    data = {"updated": now, "forms": forms, "errors": errors, "title": "澳门场备货清单",
+            "currency": mo.get("currency", "MOP ").strip() + " "}
+    if write_if_changed(MO_OUT, build(data).replace("<title>周边备货清单</title>", "<title>澳门场备货清单</title>")):
+        print(f"已生成 {MO_OUT}（{now}）")
+    for e in errors:
+        print("警告（澳门场）：" + e, file=sys.stderr)
+
+
 def build(data, tpl_name="template.html", slot="/*__DATA__*/null"):
     tpl = open(os.path.join(os.path.dirname(OUT), "..", tpl_name), encoding="utf-8").read()
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -226,6 +378,7 @@ def unchanged(html, path=OUT):
 def main():
     forms, errors = [], []
     products = load_products()
+    macau_stock(products)  # 澳门场单独一页，日本场出错也照样生成
     for name, env in FORMS:
         sid = os.environ.get(env, "").strip()
         if not sid:

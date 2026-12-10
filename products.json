@@ -1,5 +1,5 @@
 {
-  "_说明": "images：款式对应的图片（docs/img 里的文件名）。键是「表单|款式名」，同一表单里大小款同名时用「表单|分类|款式名」。category：表单里没写分类的款式，在这里补上。prices：表头里没写单价时在这里补，值是日元整数。键可以是「表单|分类」（如「ed95|手幅」，整类同价），也可以和 images 一样精确到款式（优先用款式价）。menu：客人菜单 menu.html 和没货管理页 admin.html。form_names 是菜单上各组显示的名字；names 改菜单上显示的名字（键是「表单|分类|款式」，分类用中文）；hide 里的款式不在菜单上出现。macau：澳门场菜单 menu-mo.html。currency 是价格前面的符号；prices 按分类定价（键用 手幅/小手幅/团扇/团扇钥匙链），没写的分类不显示价格；extra 是澳门场才有的新款，每项写 form、category、item、img（可选 name、price）；hide 里的款式澳门场不卖。currency2/prices2：澳门场第二种货币（人民币）的价格，显示在主价格下面。",
+  "_说明": "images：款式对应的图片（docs/img 里的文件名）。键是「表单|款式名」，同一表单里大小款同名时用「表单|分类|款式名」。category：表单里没写分类的款式，在这里补上。prices：表头里没写单价时在这里补，值是日元整数。键可以是「表单|分类」（如「ed95|手幅」，整类同价），也可以和 images 一样精确到款式（优先用款式价）。menu：客人菜单 menu.html 和没货管理页 admin.html。form_names 是菜单上各组显示的名字；names 改菜单上显示的名字（键是「表单|分类|款式」，分类用中文）；hide 里的款式不在菜单上出现。macau：澳门场菜单 menu-mo.html。currency 是价格前面的符号；prices 按分类定价（键用 手幅/小手幅/团扇/团扇钥匙链），没写的分类不显示价格；extra 是澳门场才有的新款，每项写 form、category、item、img（可选 name、price）；hide 里的款式澳门场不卖。currency2/prices2：澳门场第二种货币（人民币）的价格，显示在主价格下面。 macau.alias：澳门场表格里写法不同的款式名，统一成日本场表单的写法（键是「表单|表格里的写法」），这样图片、名字、合计都对得上。macau.category：澳门场表头没写分类的款式是哪一类（日文类别）。",
   "images": {
     "ed95|Aura": "ed95-aura.jpg",
     "ed95|Wink": "ed95-wink.jpg",
@@ -61,7 +61,15 @@
     "k2|ミニスローガンキーホルダー|GAKURAN": "k2-gakuran-mini.jpg",
     "k2|ミニスローガンキーホルダー|CINNAMOROLL": "k2-cinnamoroll-mini.jpg",
     "k2|ミニうちわキーホルダー|FUFFLY": "k2-fluffy-mini.jpg",
-    "k2|ミニうちわキーホルダー|ALIEN": "k2-alien-mini.jpg"
+    "k2|ミニうちわキーホルダー|ALIEN": "k2-alien-mini.jpg",
+    "k2|スローガン|PUPPY": "k2-puppy.jpg",
+    "k2|スローガン|BLOSSOM": "k2-blossom.jpg",
+    "k2|ミニスローガンキーホルダー|BLOSSOM": "k2-blossom-mini.jpg",
+    "k2|スローガン|SODA": "k2-soda.jpg",
+    "k2|スローガン|ROSY": "k2-rosy.jpg",
+    "k2|スローガン|PURE": "k2-pure.jpg",
+    "k2|うちわ|ALIEN": "k2-alien.jpg",
+    "unit|HEART": "unit-jxj.jpg"
   },
   "category": {
     "unit|J x J": "スローガン",
@@ -168,6 +176,48 @@
         "category": "团扇",
         "item": "NOBLE",
         "img": "ed95-noble.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "PUPPY",
+        "img": "k2-puppy.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "BLOSSOM",
+        "img": "k2-blossom.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "SODA",
+        "img": "k2-soda.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "ROSY",
+        "img": "k2-rosy.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "手幅",
+        "item": "PURE",
+        "img": "k2-pure.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "团扇",
+        "item": "ALIEN",
+        "img": "k2-alien.jpg"
+      },
+      {
+        "form": "k2",
+        "category": "小手幅",
+        "item": "BLOSSOM",
+        "img": "k2-blossom-mini.jpg"
       }
     ],
     "hide": [],
@@ -178,6 +228,25 @@
       "小手幅": 50,
       "团扇钥匙链": 50,
       "小手幅/团扇钥匙链": 50
+    },
+    "alias": {
+      "ed95|SAMILE": "SMILE",
+      "k2|FIRSTSNOW": "FIRST SNOW",
+      "k2|元気": "元气",
+      "k2|DIARY KOREAN": "DIARY(KOREAN)",
+      "k2|DIARY CHINESE": "DIRAY(CHINESE)",
+      "k2|PAWSITIVE": "PAWSTIVE",
+      "k2|DREAMY": "DEAMY",
+      "k2|NOTE KOREAN": "NOTE",
+      "k2|ミニうちわキーホルダー|FLUFFY": "FUFFLY"
+    },
+    "category": {
+      "ed95|SMILE": "スローガン",
+      "ed95|AZURE": "スローガン",
+      "ed95|NOBLE": "うちわ",
+      "unit|Wonderland": "スローガン",
+      "unit|Echo": "スローガン",
+      "unit|HEART": "スローガン"
     }
   }
 }

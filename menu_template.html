@@ -132,7 +132,7 @@
   <header>
     <h1>GOODS MENU</h1>
     <p class="hello" id="t-hello"></p>
-    <p class="hello en">Thank you for coming! Feel free to ask us anything.</p>
+    <p class="hello en" id="t-hello-en"></p>
     <p class="sub" id="t-sub"></p>
   </header>
   <div class="sticky" id="sticky">
@@ -163,6 +163,7 @@ const MENU = /*__MENU__*/null;
 const TEXT = {
   ja: {
     title: 'グッズメニュー', hello: 'ご来場ありがとうございます！<br>気になるグッズがあればお気軽にお声がけください♡',
+    helloEn: 'Thank you for coming! Feel free to ask us anything.',
     sub: '画像をタップで拡大 · Tap a photo to zoom', hide: '完売を表示しない / Hide sold out',
     openall: 'すべて開く / Expand all', closeall: 'すべて閉じる / Collapse all', note: '在庫状況は自動で更新されます · Stock updates automatically',
     sold: '完売', kinds: (n) => `${n} 種類`, outN: (n) => ` · 完売 ${n}`, zoom: '画像を拡大', isNew: 'NEW',
@@ -175,7 +176,8 @@ const TEXT = {
       '团扇钥匙链': ['ミニうちわキーホルダー', 'MINI UCHIWA KEYCHAIN'], '小手幅/团扇钥匙链': ['ミニキーホルダー', 'MINI KEYCHAIN'] },
   },
   'zh-Hant': {
-    title: '周邊菜單', hello: '歡迎光臨！<br>有喜歡的周邊歡迎隨時問我們♡',
+    title: '周邊菜單', hello: '請把想要的商品放入購物車（不用付款），<br>將購物車頁面出示給我們',
+    helloEn: 'Add what you want to the cart (no payment needed) and show the cart page to us.',
     sub: '點擊圖片放大 · Tap a photo to zoom', hide: '隱藏已售罄 / Hide sold out',
     openall: '全部展開 / Expand all', closeall: '全部收起 / Collapse all', note: '庫存狀態會自動更新 · Stock updates automatically',
     sold: '售罄', kinds: (n) => `共 ${n} 款`, outN: (n) => ` · 售罄 ${n}`, zoom: '放大圖片', isNew: 'NEW',
@@ -195,6 +197,7 @@ const SUFFIX = MENU.id ? '-' + MENU.id : '';  // 两场的购物车、浏览设�
 document.documentElement.lang = MENU.lang === 'zh-Hant' ? 'zh-Hant-MO' : 'ja';
 document.title = T.title;
 document.getElementById('t-hello').innerHTML = T.hello;
+document.getElementById('t-hello-en').textContent = T.helloEn;
 for (const [id, k] of [['t-sub', 'sub'], ['t-hide', 'hide'], ['openall', 'openall'], ['closeall', 'closeall'], ['note', 'note']]) document.getElementById(id).textContent = T[k];
 document.getElementById('tabs').setAttribute('aria-label', T.groups);
 document.getElementById('chips').setAttribute('aria-label', T.jump);

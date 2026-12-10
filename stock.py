@@ -21,6 +21,12 @@ MENU_OUT = os.path.join(os.path.dirname(OUT), "menu.html")
 ADMIN_OUT = os.path.join(os.path.dirname(OUT), "admin.html")
 
 
+def sheet_id(s):
+    """secret 里多复制了空格、表格边线，或者贴的是整个链接：只取出表格 ID。"""
+    m = re.search(r"/d/([A-Za-z0-9_-]{20,})", s) or re.search(r"[A-Za-z0-9_-]{20,}", s)
+    return m.group(1 if "/d/" in m.group(0) else 0) if m else ""
+
+
 def fetch_csv(sheet_id):
     url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv"
     with urllib.request.urlopen(url, timeout=60) as r:
@@ -273,7 +279,7 @@ def parse_mo(name, rows, products, items=None, shop=False):
 
 def macau_stock(products):
     """生成澳门场备货清单 docs/stock-mo.html。没设置澳门场的表格就跳过。"""
-    ids = {env: os.environ.get(env, "").strip() for _, env in MO_FORMS + [MO_SHOP]}
+    ids = {env: sheet_id(os.environ.get(env, "")) for _, env in MO_FORMS + [MO_SHOP]}
     if not any(ids.values()):
         print("没有设置澳门场表格（SHEET_MO_*），跳过澳门场备货清单")
         return
@@ -380,7 +386,7 @@ def main():
     products = load_products()
     macau_stock(products)  # 澳门场单独一页，日本场出错也照样生成
     for name, env in FORMS:
-        sid = os.environ.get(env, "").strip()
+        sid = sheet_id(os.environ.get(env, ""))
         if not sid:
             errors.append(f"{name}：没有设置 {env}")
             continue

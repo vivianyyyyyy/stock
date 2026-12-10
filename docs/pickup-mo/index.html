@@ -1271,6 +1271,7 @@ let lastLoad = 0;
 async function loadSheet() {
   if (!SHEET_API || !store.get('mo_code', '')) return;
   lastLoad = Date.now();
+  if (!sheetCache) $('#source').innerHTML = '數據：<b>Google 表格</b> · 正在讀取…（第一次要等幾秒）';
   try {
     const j = await GoogleBackend.call({ action: 'data' });
     const res = parseRows(j.products || [], j.orders || []);
@@ -1284,6 +1285,10 @@ async function loadSheet() {
   } catch (err) {
     if (err.badCode) showLogin('訪問碼已經改了，請輸入新的訪問碼');
     else if (err.badName) showLogin(NO_NAME_MSG);
+    else if (navigator.onLine) {   // 有網卻讀不到：把原因顯示出來，方便查
+      sheetIssues = ['讀取表格失敗：' + (err.name === 'AbortError' ? '15 秒沒有回應，稍後會自動再試' : err.message || err)];
+      renderSource();
+    }
   }
 }
 

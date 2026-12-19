@@ -72,7 +72,10 @@
     "unit|HEART": "unit-jxj.jpg",
     "ed95|AZURE": "ed95-azure.jpg",
     "ed95|SMILE": "ed95-smile.jpg",
-    "ed95|NOBLE": "ed95-noble.jpg"
+    "ed95|NOBLE": "ed95-noble.jpg",
+    "ed95|NOIR": "ed95-noir.jpg",
+    "ed95|SPARKLE": "ed95-sparkle.jpg",
+    "ed95|DAZZLE": "ed95-dazzle-mini.jpg"
   },
   "category": {
     "unit|J x J": "スローガン",
@@ -262,14 +265,14 @@
       "小手幅/团扇钥匙链": 250
     },
     "alias": {
-      "k2|FIRSTSNOW": "FIRST SNOW"
+      "k2|FIRSTSNOW": "FIRST SNOW",
+      "ed95|SPARKL": "SPARKLE"
     },
     "category": {
       "ed95|SMILE": "スローガン",
       "ed95|AZURE": "スローガン",
       "ed95|NOBLE": "うちわ",
       "ed95|NOIR": "スローガン",
-      "ed95|SPARKL": "スローガン",
       "ed95|DAZZLE": "ミニスローガンキーホルダー",
       "k2|PIGGY": "スローガン",
       "k2|CATCH CATCH": "うちわ",
@@ -278,7 +281,8 @@
       "k2|元气": "うちわ",
       "k2|FLUFFY": "うちわ",
       "k2|MOCHI": "うちわ",
-      "unit|HEART": "スローガン"
+      "unit|HEART": "スローガン",
+      "ed95|SPARKLE": "スローガン"
     },
     "extra": []
   }

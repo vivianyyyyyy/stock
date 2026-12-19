@@ -75,7 +75,8 @@
     "ed95|NOBLE": "ed95-noble.jpg",
     "ed95|NOIR": "ed95-noir.jpg",
     "ed95|SPARKLE": "ed95-sparkle.jpg",
-    "ed95|DAZZLE": "ed95-dazzle-mini.jpg"
+    "ed95|DAZZLE": "ed95-dazzle-mini.jpg",
+    "unit|TENDER": "unit-tender-mini.jpg"
   },
   "category": {
     "unit|J x J": "スローガン",
@@ -282,7 +283,8 @@
       "k2|FLUFFY": "うちわ",
       "k2|MOCHI": "うちわ",
       "unit|HEART": "スローガン",
-      "ed95|SPARKLE": "スローガン"
+      "ed95|SPARKLE": "スローガン",
+      "unit|mini|TENDER": "ミニスローガンキーホルダー"
     },
     "extra": []
   }

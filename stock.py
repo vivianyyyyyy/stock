@@ -104,7 +104,7 @@ def parse_header_mo(h):
     「Daydream UCHIWA - … KEYRING - … [UCHIWA]」「SAMILE - 100CNY / … [個数]」「Wonderland 100CNY / …」
     微店/小红书表：「PIGGY - SLOGAN」「元気 - UCHIWA」「JUNGLE - MINI SLOGAN」「MOCHI - MINI UCHIWA」
     台湾场：「🆕 NOIR - 550 TWD [個数]」（🆕 这类表情符号会去掉）"""
-    h = re.sub(r"[^\w\s\-\[\]/*.,()（）&'+!?♡]", "", h)
+    h = re.sub(r"[^\w\s\-\[\]/*.,:()（）&'+!?♡]", "", h)
     h = re.sub(r"\s+", " ", h).strip()
     h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD|TWD|NTD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD|TWD|NTD))*", "", h, flags=re.I)
     h = re.sub(r"\[\s*個数\s*\]", "", h).strip()
@@ -168,7 +168,7 @@ def find_date_col(hdr):
     if DATE_COL in hdr:
         return hdr.index(DATE_COL)
     for i, h in enumerate(hdr):
-        if re.search(r"PICK.?UP|日程|受取|取貨|取货", h, re.I):
+        if re.search(r"PICK.?UP|日程|受取|取貨|取货|領取日|领取日", h, re.I):
             return i
     raise RuntimeError(f"表单里找不到取货日期那一栏（原来叫「{DATE_COL}」），可能是题目改了名字或被删了")
 
@@ -229,8 +229,24 @@ def mo_item(name, raw, products, region="macau"):
     alias = mo.get("alias", {})  # 键可以精确到分类：「表单|日文类别|写法」
     it = alias.get(f"{name}|{c}|{it}") or alias.get(f"{name}|{it}", it)
     # 没写分类、或者只写了「KEYRING」（分不出是小手幅还是团扇钥匙链）时，按设置里的分类
+    pm = re.search(r"(\d[\d,]*)\s*(TWD|NTD)", raw, re.I)
+    if pm and c is None:  # 台湾场：「PIGGY - 550 TWD」「MINI JUNGLE - 250 TWD」只写了价格，按价格分大小
+        small = int(pm.group(1).replace(",", "")) < 400 or bool(re.match(r"MINI\s+", it, re.I))
+        it = re.sub(r"^MINI\s+", "", it, flags=re.I)
+        it = alias.get(f"{name}|{it}", it)
+        ok = (MINI_SLOGAN, MINI_UCHIWA) if small else ("スローガン", "うちわ")
+        for k in ([f"{name}|mini|{it}"] if small else []) + [f"{name}|{it}"]:
+            for m in (mo.get("category", {}), products.get("category", {})):
+                if m.get(k) in ok:
+                    return m[k], it
+        return ok[0], it  # 没设置的：大的算手幅，小的算小手幅
     if c not in ("スローガン", "うちわ"):
-        c = mo.get("category", {}).get(f"{name}|{it}") or products.get("category", {}).get(f"{name}|{it}") or c
+        mini = c in (MINI_SLOGAN, MINI_UCHIWA, SHARED_CAT)  # 已知是钥匙链时，设置里的大手幅/团扇不算
+        for m in (mo.get("category", {}), products.get("category", {})):
+            v = m.get(f"{name}|{it}")
+            if v and not (mini and v not in (MINI_SLOGAN, MINI_UCHIWA)):
+                c = v
+                break
     return (c, it) if c in CATS else None
 
 
@@ -268,7 +284,13 @@ def parse_mo(name, rows, products, items=None, shop=False, region="macau"):
         idx = range(2, di)
     cols, notes = [], []
     for i in idx:
+        if not shop and len(hdr[i]) > 60 and not re.search(r"\d\s*(TWD|NTD|CNY|RMB|MOP|HKD|円)|\[", hdr[i]):
+            continue  # 表单里的说明文字（例如台湾场 k2 的无料说明），不是款式
         key = mo_item(name, hdr[i], products, region)
+        if key and region != "macau" and any(k == key for _, k in cols):
+            # 同一个款式名出现两次（台湾场 k2 的两个「PIGGY - 550 TWD」）：第二个算另一种
+            other = {"スローガン": "うちわ", "うちわ": "スローガン", MINI_SLOGAN: MINI_UCHIWA, MINI_UCHIWA: MINI_SLOGAN}
+            key = (other[key[0]], key[1])
         if not key:
             notes.append(f"{'微店/小红书表' if shop else ''}没认出来的列「{hdr[i][:30]}」，没有算进去")
             continue
@@ -296,7 +318,9 @@ def region_stock(products, rg):
         return
     cfg = products.get(rg["key"], {})
     prices, imgs = cfg.get("prices", {}), products.get("images", {})
-    extra_img = {(x["form"], x["category"], x["item"]): x.get("img") for x in cfg.get("extra", [])}
+    # 新款图片：本场设置的优先，没有就用澳门场的（台湾场很多款和澳门一样）
+    extra_img = {(x["form"], x["category"], x["item"]): x.get("img")
+                 for x in products.get("macau", {}).get("extra", []) + cfg.get("extra", [])}
     forms, errors = [], []
     for name, env in rg["forms"]:
         items, notes, orders = {}, [], 0

@@ -261,14 +261,24 @@
       "团扇钥匙链": 250,
       "小手幅/团扇钥匙链": 250
     },
-    "alias": {},
+    "alias": {
+      "k2|FIRSTSNOW": "FIRST SNOW"
+    },
     "category": {
       "ed95|SMILE": "スローガン",
       "ed95|AZURE": "スローガン",
       "ed95|NOBLE": "うちわ",
       "ed95|NOIR": "スローガン",
       "ed95|SPARKL": "スローガン",
-      "ed95|DAZZLE": "ミニスローガンキーホルダー"
+      "ed95|DAZZLE": "ミニスローガンキーホルダー",
+      "k2|PIGGY": "スローガン",
+      "k2|CATCH CATCH": "うちわ",
+      "k2|PASTEL": "うちわ",
+      "k2|LABEL": "うちわ",
+      "k2|元气": "うちわ",
+      "k2|FLUFFY": "うちわ",
+      "k2|MOCHI": "うちわ",
+      "unit|HEART": "スローガン"
     },
     "extra": []
   }

@@ -113,8 +113,8 @@
 const DATA = /*__DATA__*/null;
 const COLORS = ['var(--d0)', 'var(--d1)', 'var(--d2)', 'var(--d3)'];
 const state = { form: '全部', hideZero: true, closed: {} };
-try { Object.assign(state, JSON.parse(localStorage.getItem('stock-view' + (DATA.title ? '-mo' : '')) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem('stock-view' + (DATA.title ? '-mo' : ''), JSON.stringify(state)); } catch (e) {} };
+try { Object.assign(state, JSON.parse(localStorage.getItem('stock-view' + (DATA.key || (DATA.title ? '-mo' : ''))) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('stock-view' + (DATA.key || (DATA.title ? '-mo' : '')), JSON.stringify(state)); } catch (e) {} };
 
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);

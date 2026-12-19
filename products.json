@@ -69,7 +69,10 @@
     "k2|スローガン|ROSY": "k2-rosy.jpg",
     "k2|スローガン|PURE": "k2-pure.jpg",
     "k2|うちわ|ALIEN": "k2-alien.jpg",
-    "unit|HEART": "unit-jxj.jpg"
+    "unit|HEART": "unit-jxj.jpg",
+    "ed95|AZURE": "ed95-azure.jpg",
+    "ed95|SMILE": "ed95-smile.jpg",
+    "ed95|NOBLE": "ed95-noble.jpg"
   },
   "category": {
     "unit|J x J": "スローガン",
@@ -248,5 +251,25 @@
       "unit|Echo": "スローガン",
       "unit|HEART": "スローガン"
     }
+  },
+  "taiwan": {
+    "currency": "TWD ",
+    "prices": {
+      "手幅": 550,
+      "团扇": 550,
+      "小手幅": 250,
+      "团扇钥匙链": 250,
+      "小手幅/团扇钥匙链": 250
+    },
+    "alias": {},
+    "category": {
+      "ed95|SMILE": "スローガン",
+      "ed95|AZURE": "スローガン",
+      "ed95|NOBLE": "うちわ",
+      "ed95|NOIR": "スローガン",
+      "ed95|SPARKL": "スローガン",
+      "ed95|DAZZLE": "ミニスローガンキーホルダー"
+    },
+    "extra": []
   }
 }

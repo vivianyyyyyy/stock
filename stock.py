@@ -63,7 +63,7 @@ def parse_header(h):
     h = re.sub(r"\s+", " ", h)  # 表头里有全角空格、窄空格等，统一成普通空格
     h = re.sub(r"\s*[\d,]+\s*円", "", h).strip()
     # 澳门场改过的表头：「Aura - 100CNY / 120MOP / HKD」「SLOGAN - 100CNY / … KEYRING - 50CNY / … [black SLOGAN]」
-    h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD))*", "", h, flags=re.I)
+    h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD|TWD|NTD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD|TWD|NTD))*", "", h, flags=re.I)
     h = re.sub(r"\[[\s/]*(個数)?\s*\]", "", h)  # 价格写在方括号里时会剩下空的「[]」
     h = re.sub(r"\s+", " ", h).strip()
     m = re.match(r"^(.*?)\s*(\[.*\])?$", h)
@@ -102,9 +102,11 @@ def parse_header_mo(h):
     「PIGGY - SLOGAN - 100CNY / 120MOP / HKD」「MINI NOT PERSONAL - KEYRING - 50CNY / …」
     「MINI SLOGAN - KEYRING - 50CNY / … [HEARTBEAT]」「SLOGAN - … KEYRING - … [mini black KEYRING]」
     「Daydream UCHIWA - … KEYRING - … [UCHIWA]」「SAMILE - 100CNY / … [個数]」「Wonderland 100CNY / …」
-    微店/小红书表：「PIGGY - SLOGAN」「元気 - UCHIWA」「JUNGLE - MINI SLOGAN」「MOCHI - MINI UCHIWA」"""
-    h = re.sub(r"\s+", " ", h)
-    h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD))*", "", h, flags=re.I)
+    微店/小红书表：「PIGGY - SLOGAN」「元気 - UCHIWA」「JUNGLE - MINI SLOGAN」「MOCHI - MINI UCHIWA」
+    台湾场：「🆕 NOIR - 550 TWD [個数]」（🆕 这类表情符号会去掉）"""
+    h = re.sub(r"[^\w\s\-\[\]/*.,()（）&'+!?♡]", "", h)
+    h = re.sub(r"\s+", " ", h).strip()
+    h = re.sub(r"\d[\d,.]*\s*(CNY|RMB|MOP|HKD|TWD|NTD)(\s*/\s*(\d[\d,.]*\s*)?(CNY|RMB|MOP|HKD|TWD|NTD))*", "", h, flags=re.I)
     h = re.sub(r"\[\s*個数\s*\]", "", h).strip()
     m = re.match(r"^(.*?)\s*\[(.*)\]\s*$", h)
     outside, inside = (m.group(1), m.group(2).strip()) if m else (h, "")
@@ -166,7 +168,7 @@ def find_date_col(hdr):
     if DATE_COL in hdr:
         return hdr.index(DATE_COL)
     for i, h in enumerate(hdr):
-        if re.search(r"PICK.?UP|日程|受取", h, re.I):
+        if re.search(r"PICK.?UP|日程|受取|取貨|取货", h, re.I):
             return i
     raise RuntimeError(f"表单里找不到取货日期那一栏（原来叫「{DATE_COL}」），可能是题目改了名字或被删了")
 
@@ -216,15 +218,13 @@ def parse_form(name, rows, products):
 
 # ---------- 澳门场 ----------
 # 三张表单回复表 + 一张手工整理的微店/小红书订单表（都已付款，商品都是 k2 的，合并进 k2 一起算）
-MO_FORMS = [("ed95", "SHEET_MO_ED95"), ("k2", "SHEET_MO_K2"), ("unit", "SHEET_MO_UNIT")]
 MO_SHOP = ("k2", "SHEET_MO_SHOP")
-MO_OUT = os.path.join(os.path.dirname(OUT), "stock-mo.html")
 SHOP_INFO = re.compile(r"平台|收件人|昵称|手机|电话|领取时间|日期|备注|remark", re.I)
 
 
-def mo_item(name, raw, products):
+def mo_item(name, raw, products, region="macau"):
     """表头 -> (日文类别, 统一后的款式名)；认不出来返回 None。"""
-    mo = products.get("macau", {})
+    mo = products.get(region, {})
     it, c = parse_header_mo(raw)
     alias = mo.get("alias", {})  # 键可以精确到分类：「表单|日文类别|写法」
     it = alias.get(f"{name}|{c}|{it}") or alias.get(f"{name}|{it}", it)
@@ -255,7 +255,7 @@ def mo_count(rows, di, cols, items, notes, label):
     return orders
 
 
-def parse_mo(name, rows, products, items=None, shop=False):
+def parse_mo(name, rows, products, items=None, shop=False, region="macau"):
     """澳门场一张表 -> 往 items 里加数量，返回 (订单数, 提醒)。shop=True 是微店/小红书表。"""
     hdr = rows[0]
     if shop:
@@ -268,7 +268,7 @@ def parse_mo(name, rows, products, items=None, shop=False):
         idx = range(2, di)
     cols, notes = [], []
     for i in idx:
-        key = mo_item(name, hdr[i], products)
+        key = mo_item(name, hdr[i], products, region)
         if not key:
             notes.append(f"{'微店/小红书表' if shop else ''}没认出来的列「{hdr[i][:30]}」，没有算进去")
             continue
@@ -277,30 +277,45 @@ def parse_mo(name, rows, products, items=None, shop=False):
     return mo_count(rows, di, cols, items, notes, "微店/小红书表" if shop else "表格"), notes
 
 
-def macau_stock(products):
-    """生成澳门场备货清单 docs/stock-mo.html。没设置澳门场的表格就跳过。"""
-    ids = {env: sheet_id(os.environ.get(env, "")) for _, env in MO_FORMS + [MO_SHOP]}
+# 各地场次的备货清单：澳门、台湾。表格 ID 都放在 GitHub secrets 里
+REGIONS = [
+    {"key": "macau", "id": "mo", "label": "澳门场", "out": "stock-mo.html",
+     "forms": [("ed95", "SHEET_MO_ED95"), ("k2", "SHEET_MO_K2"), ("unit", "SHEET_MO_UNIT")], "shop": MO_SHOP},
+    {"key": "taiwan", "id": "tw", "label": "台湾场", "out": "stock-tw.html",
+     "forms": [("ed95", "SHEET_TW_ED95"), ("k2", "SHEET_TW_K2"), ("unit", "SHEET_TW_UNIT")], "shop": None},
+]
+
+
+def region_stock(products, rg):
+    """生成某个场次的备货清单（例如 docs/stock-tw.html）。没设置这个场次的表格就跳过。"""
+    shop_ = rg["shop"]
+    envs = [e for _, e in rg["forms"]] + ([shop_[1]] if shop_ else [])
+    ids = {e: sheet_id(os.environ.get(e, "")) for e in envs}
     if not any(ids.values()):
-        print("没有设置澳门场表格（SHEET_MO_*），跳过澳门场备货清单")
+        print(f"没有设置{rg['label']}表格（{'、'.join(envs)}），跳过{rg['label']}备货清单")
         return
-    mo = products.get("macau", {})
-    prices, imgs = mo.get("prices", {}), products.get("images", {})
-    extra_img = {(x["form"], x["category"], x["item"]): x.get("img") for x in mo.get("extra", [])}
+    cfg = products.get(rg["key"], {})
+    prices, imgs = cfg.get("prices", {}), products.get("images", {})
+    extra_img = {(x["form"], x["category"], x["item"]): x.get("img") for x in cfg.get("extra", [])}
     forms, errors = [], []
-    for name, env in MO_FORMS:
+    for name, env in rg["forms"]:
         items, notes, orders = {}, [], 0
-        srcs = [(env, False)] + ([(MO_SHOP[1], True)] if name == MO_SHOP[0] else [])
+        srcs = [(env, False)] + ([(shop_[1], True)] if shop_ and name == shop_[0] else [])
         for e, shop in srcs:
             if not ids[e]:
-                errors.append(f"{name}：没有设置 {e}")
+                if not shop and rg["key"] == "macau":  # 台湾场有的团可能没开单，不算错
+                    errors.append(f"{name}：没有设置 {e}")
                 continue
             try:
-                n, ns = parse_mo(name, fetch_csv(ids[e]), products, items, shop)
+                rows = fetch_csv(ids[e])
+                n, ns = parse_mo(name, rows, products, items, shop, rg["key"])
             except Exception as ex:
                 errors.append(f"{name}{'（微店/小红书）' if shop else ''}：{ex}")
                 continue
             orders += n
             notes += ns
+            if any("没认出来的列" in x for x in ns):  # 运行记录里留下表头（只有题目，没有客人信息）
+                print(f"{rg['label']} {name} 的表头：", json.dumps(rows[0], ensure_ascii=False), file=sys.stderr)
             if shop:
                 notes.insert(0, f"包括微店/小红书的 {n} 单（已付款）")
         if not items:
@@ -313,15 +328,17 @@ def macau_stock(products):
             out.append(v)
         forms.append({"form": name, "orders": orders, "items": out, "notes": notes})
     if not forms:
-        print("澳门场表格都没读到：" + "；".join(errors), file=sys.stderr)
+        print(f"{rg['label']}表格都没读到：" + "；".join(errors), file=sys.stderr)
         return
     now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
-    data = {"updated": now, "forms": forms, "errors": errors, "title": "澳门场备货清单",
-            "currency": mo.get("currency", "MOP ").strip() + " "}
-    if write_if_changed(MO_OUT, build(data).replace("<title>周边备货清单</title>", "<title>澳门场备货清单</title>")):
-        print(f"已生成 {MO_OUT}（{now}）")
+    title = rg["label"] + "备货清单"
+    data = {"updated": now, "forms": forms, "errors": errors, "title": title, "key": "-" + rg["id"],
+            "currency": cfg.get("currency", "MOP ").strip() + " "}
+    path = os.path.join(os.path.dirname(OUT), rg["out"])
+    if write_if_changed(path, build(data).replace("<title>周边备货清单</title>", f"<title>{title}</title>")):
+        print(f"已生成 {path}（{now}）")
     for e in errors:
-        print("警告（澳门场）：" + e, file=sys.stderr)
+        print(f"警告（{rg['label']}）：" + e, file=sys.stderr)
 
 
 def build(data, tpl_name="template.html", slot="/*__DATA__*/null"):
@@ -384,7 +401,8 @@ def unchanged(html, path=OUT):
 def main():
     forms, errors = [], []
     products = load_products()
-    macau_stock(products)  # 澳门场单独一页，日本场出错也照样生成
+    for rg in REGIONS:  # 澳门场、台湾场各一页，日本场出错也照样生成
+        region_stock(products, rg)
     for name, env in FORMS:
         sid = sheet_id(os.environ.get(env, ""))
         if not sid:

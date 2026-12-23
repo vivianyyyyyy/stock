@@ -113,7 +113,12 @@ async function gh(method, body) {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('密钥无效或没有写入权限'), { auth: true });
+  if (r.status === 401) throw Object.assign(new Error('密钥无效或已经过期（GitHub 密钥默认 30 天就过期），请重新做一把'), { auth: true });
+  if (r.status === 403) {
+    const m = ((await r.json().catch(() => ({}))).message || '');
+    if (/rate limit/i.test(m)) throw new Error('GitHub 暂时限制访问，过几分钟再试');
+    throw Object.assign(new Error('这把密钥没有写入权限：做密钥时仓库要选 vivianyyyyyy/stock，Contents 要选 Read and write（' + m + '）'), { auth: true });
+  }
   return r;
 }
 async function load() {

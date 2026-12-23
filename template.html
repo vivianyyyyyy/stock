@@ -177,7 +177,12 @@ async function gh(method, body) {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('密钥无效或没有写入权限'), { auth: true });
+  if (r.status === 401) throw Object.assign(new Error('密钥无效或已经过期（GitHub 密钥默认 30 天就过期），请重新做一把'), { auth: true });
+  if (r.status === 403) {
+    const m = ((await r.json().catch(() => ({}))).message || '');
+    if (/rate limit/i.test(m)) throw new Error('GitHub 暂时限制访问，过几分钟再试');
+    throw Object.assign(new Error('这把密钥没有写入权限：做密钥时仓库要选 vivianyyyyyy/stock，Contents 要选 Read and write（' + m + '）'), { auth: true });
+  }
   return r;
 }
 async function ghLoad() {
@@ -219,7 +224,7 @@ async function flushPlan() {
       if (attempt === 3) throw new Error('保存失败');
     }
   } catch (e) {
-    if (e.auth) { token = null; store.set('stock-admin-token', null); planMsg('密钥无效，请重新粘贴', 'bad'); showLogin(true); saving = false; return; }
+    if (e.auth) { token = null; store.set('stock-admin-token', null); planMsg(e.message + '。填的数字还在，换好密钥会自动保存', 'bad'); showLogin(true); saving = false; return; }
     planMsg(e.message + '，过几秒自动重试', 'bad');
     setTimeout(flushPlan, 5000);
   }
@@ -257,7 +262,8 @@ document.getElementById('planedit').onclick = () => {
 document.getElementById('plansave').onclick = () => {
   const v = document.getElementById('plantoken').value.trim();
   if (!v) return;
-  token = v; store.set('stock-admin-token', v); showLogin(false); setEditing(true);
+  token = v; store.set('stock-admin-token', v); showLogin(false);
+  if (editing) { planMsg('保存中…'); flushPlan(); } else setEditing(true);
 };
 const yen = (n) => (DATA.currency || '¥') + n.toLocaleString('ja-JP');   // 澳门场是 MOP
 const amount = (list) => list.reduce((s, it) => s + (it.price || 0) * total(it), 0);

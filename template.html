@@ -192,11 +192,23 @@ async function ghLoad() {
   const j = await r.json();
   return { data: JSON.parse(b64decode(j.content)).plan || {}, sha: j.sha };
 }
+let planGen = 0;  // 每保存一次 +1：保存之前发出去的读取结果作废，免得旧数字盖掉新数字
 async function loadPlan() {
-  try {
-    if (editing && token) plan = (await ghLoad()).data;  // 编辑时直接读 GitHub，刚存的也能马上看到
-    else { const r = await fetch(PLAN_FILE + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) plan = (await r.json()).plan || {}; }
-  } catch (e) { if (e.auth) { token = null; store.set('stock-admin-token', null); } }
+  const gen = planGen;
+  let data = null;
+  // 直接读 GitHub 上的最新数据（网页上的副本要等 1～2 分钟才更新）；读不到再用网页上的副本
+  try { if (token) data = (await ghLoad()).data; } catch (e) { if (e.auth) { token = null; store.set('stock-admin-token', null); } }
+  if (!data) {
+    try {
+      const r = await fetch(PLAN_API + '?t=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+      if (r.ok) data = JSON.parse(b64decode((await r.json()).content)).plan || {};
+      else if (r.status === 404) data = {};
+    } catch (e) {}
+  }
+  if (!data) {
+    try { const r = await fetch(PLAN_FILE + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) data = (await r.json()).plan || {}; } catch (e) {}
+  }
+  if (data && gen === planGen) plan = data;
   render();
 }
 async function flushPlan() {
@@ -216,8 +228,10 @@ async function flushPlan() {
       const r = await gh('PUT', { message: msg, content: b64encode(content), ...(sha ? { sha } : {}) });
       if (r.ok) {
         plan = sorted;
+        planGen++;
         batch.forEach((v, k) => { if (pending.get(k) === v) pending.delete(k); });
-        planMsg(`已保存（${now.slice(-8, -3)}），别人约 1 分钟后刷新就能看到`, 'ok');
+        planMsg(`已保存（${now.slice(-8, -3)}），别人刷新就能看到`, 'ok');
+        if (!editing) render();
         break;
       }
       if (r.status !== 409 && r.status !== 422) throw new Error('保存失败 ' + r.status);
